@@ -18,10 +18,25 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
+    console.error("[signIn]", error.code, error.status, error.message);
+    const values = formValues(formData);
     if (error.code === "email_not_confirmed") {
-      return { error: "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.", values: formValues(formData) };
+      return { error: "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.", values };
     }
-    return { error: "E-mail ou senha incorretos.", values: formValues(formData) };
+    if (error.code === "invalid_credentials") {
+      return { error: "E-mail ou senha incorretos.", values };
+    }
+    if (error.code === "over_request_rate_limit") {
+      return { error: "Muitas tentativas. Aguarde um minuto e tente de novo.", values };
+    }
+    if (/api key|jwt/i.test(error.message) || error.status === 401) {
+      return {
+        error:
+          "Configuração do Supabase inválida: confira NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY no .env.local e reinicie o servidor.",
+        values,
+      };
+    }
+    return { error: "Não foi possível entrar agora. Tente novamente em instantes.", values };
   }
   redirect(safeNext(formData.get("next")));
 }
@@ -66,6 +81,12 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
       case "signup_disabled":
         return { error: "Novos cadastros estão desativados no momento.", values };
       default:
+        if (/api key|jwt/i.test(error.message) || error.status === 401) {
+          return {
+            error: "Configuração do Supabase inválida: confira as chaves no .env.local e reinicie o servidor.",
+            values,
+          };
+        }
         if (error.message?.includes("Database error")) {
           return { error: "Erro no banco ao criar a conta. Confira se a migration foi aplicada no Supabase.", values };
         }

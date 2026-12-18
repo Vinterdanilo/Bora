@@ -10,6 +10,7 @@ if (!url || !key) {
   process.exit(1);
 }
 
+async function main() {
 const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 const { data, error } = await admin.auth.admin.createUser({
   email,
@@ -21,13 +22,17 @@ const { data, error } = await admin.auth.admin.createUser({
 if (error) {
   if (error.code === "email_exists" || error.code === "user_already_exists") {
     console.log(`Já existe uma conta com ${email}. Use essa senha ou troque em Authentication > Users.`);
-    process.exit(0);
+    return;
   }
-  console.error("Erro ao criar usuário:", error.code, error.message);
+  console.error("Erro ao criar usuário:", error.code ?? error.status, error.message);
   if (error.message?.includes("Database error")) {
     console.error("Dica: a migration do banco foi aplicada? Rode `npx supabase db push`.");
   }
-  process.exit(1);
+  if (/api key|jwt/i.test(error.message)) {
+    console.error("Dica: SUPABASE_SECRET_KEY precisa ser a chave secreta (sb_secret_...) do mesmo projeto da URL.");
+  }
+  process.exitCode = 1;
+  return;
 }
 
 console.log("Usuário de teste criado:");
@@ -35,3 +40,6 @@ console.log(`  e-mail: ${email}`);
 console.log(`  senha:  ${password}`);
 console.log(`  id:     ${data.user.id}`);
 console.log("Entre em http://localhost:3000/entrar");
+}
+
+await main();
