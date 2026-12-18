@@ -70,7 +70,7 @@ export async function createEvent(_prev: FormState, formData: FormData): Promise
     if ("path" in up) await supabase.from("events").update({ image_path: up.path }).eq("id", data.id);
   }
 
-  redirect(`/painel/eventos/${data.id}`);
+  redirect(`/painel/eventos/${data.id}?criado=1`);
 }
 
 export async function updateEvent(eventId: string, _prev: FormState, formData: FormData): Promise<FormState> {

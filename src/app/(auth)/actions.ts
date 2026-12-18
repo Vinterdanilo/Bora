@@ -43,8 +43,34 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     },
   });
   if (error) {
-    if (error.code === "weak_password") return { fieldErrors: { password: "Senha fraca. Use letras e números." }, values: formValues(formData) };
-    return { error: "Não foi possível criar a conta. Tente novamente.", values: formValues(formData) };
+    console.error("[signUp]", error.code, error.status, error.message);
+    const values = formValues(formData);
+    switch (error.code) {
+      case "weak_password":
+        return { fieldErrors: { password: "Senha fraca. Use letras e números." }, values };
+      case "user_already_exists":
+      case "email_exists":
+        return { fieldErrors: { email: "Já existe uma conta com este e-mail. Tente entrar." }, values };
+      case "email_address_invalid":
+        return { fieldErrors: { email: "Use um e-mail real. Domínios de teste costumam ser recusados." }, values };
+      case "over_email_send_rate_limit":
+        return {
+          error: "Muitos cadastros em pouco tempo e o limite de envio de e-mails foi atingido. Tente de novo em alguns minutos.",
+          values,
+        };
+      case "email_address_not_authorized":
+        return {
+          error: "O envio de e-mail do Supabase só aceita endereços da equipe do projeto. Configure um SMTP próprio.",
+          values,
+        };
+      case "signup_disabled":
+        return { error: "Novos cadastros estão desativados no momento.", values };
+      default:
+        if (error.message?.includes("Database error")) {
+          return { error: "Erro no banco ao criar a conta. Confira se a migration foi aplicada no Supabase.", values };
+        }
+        return { error: "Não foi possível criar a conta. Tente novamente.", values };
+    }
   }
   // Se a confirmação de e-mail estiver desligada no Supabase, já há sessão.
   if (data.session) redirect("/painel");

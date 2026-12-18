@@ -33,14 +33,15 @@ export function TicketTypeForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Nome" name="name" placeholder="Ex.: Pista, 1º lote" required defaultValue={d.name} error={fe.name} />
         <Field
-          label="Preço (R$)"
+          label="Preço"
           name="price_cents"
+          prefix="R$"
           inputMode="decimal"
-          placeholder="0,00 = grátis"
+          placeholder="0,00"
           required
           defaultValue={d.price}
           error={fe.price_cents}
-          hint={`O comprador paga + ${feePercent} de taxa. Grátis não tem taxa.`}
+          hint={`Use 0 para grátis. Em ingressos pagos, o comprador paga + ${feePercent} de taxa.`}
         />
         <Field
           label="Quantidade"

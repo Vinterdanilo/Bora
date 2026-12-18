@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { signIn } from "../actions";
 import { Alert, Field } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { PasswordField } from "@/components/password-field";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action] = useActionState(signIn, undefined);
@@ -12,14 +13,7 @@ export function LoginForm({ next }: { next?: string }) {
       {state?.error && <Alert>{state.error}</Alert>}
       <input type="hidden" name="next" value={next ?? "/painel"} />
       <Field label="E-mail" name="email" type="email" autoComplete="email" required defaultValue={state?.values?.email} error={state?.fieldErrors?.email} />
-      <Field
-        label="Senha"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        required
-        error={state?.fieldErrors?.password}
-      />
+      <PasswordField autoComplete="current-password" error={state?.fieldErrors?.password} />
       <SubmitButton pendingText="Entrando...">Entrar</SubmitButton>
     </form>
   );

@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Alert, Field, TextArea, inputClass } from "@/components/ui";
+import { Alert, Field, TextArea } from "@/components/ui";
+import { ImageInput } from "@/components/image-input";
 import { SubmitButton } from "@/components/submit-button";
 import type { FormState } from "@/lib/validation";
 
@@ -33,7 +34,7 @@ export function EventForm({
     <form action={formAction} className="flex flex-col gap-4">
       {state?.error && <Alert>{state.error}</Alert>}
       {state?.ok && <Alert kind="ok">{state.ok}</Alert>}
-      <Field label="Nome do evento" name="title" required defaultValue={d.title} error={fe.title} />
+      <Field label="Nome do evento" name="title" placeholder="Ex.: Aulão de Fit Dance no Parque" required defaultValue={d.title} error={fe.title} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Início"
@@ -52,7 +53,7 @@ export function EventForm({
           error={fe.ends_at}
         />
       </div>
-      <Field label="Nome do local" name="venue_name" required defaultValue={d.venue_name} error={fe.venue_name} />
+      <Field label="Nome do local" name="venue_name" placeholder="Ex.: Studio Move" required defaultValue={d.venue_name} error={fe.venue_name} />
       <div className="grid gap-4 sm:grid-cols-3">
         <Field
           label="Endereço"
@@ -64,17 +65,15 @@ export function EventForm({
         />
         <Field label="Cidade" name="city" required defaultValue={d.city} error={fe.city} />
       </div>
-      <TextArea label="Descrição" name="description" defaultValue={d.description} error={fe.description} />
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-zinc-700">Imagem de capa</span>
-        {imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt="" className="mb-2 aspect-[2/1] w-full max-w-md rounded-lg object-cover" />
-        )}
-        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" className={inputClass} />
-        <span className="text-xs text-zinc-500">JPG, PNG ou WEBP até 5 MB. Proporção sugerida 2:1 (ex.: 1600x800).</span>
-        {fe.image && <span className="text-xs text-red-600">{fe.image}</span>}
-      </label>
+      <TextArea
+        label="Descrição"
+        name="description"
+        placeholder="O que vai rolar, quem vai dar a aula, o que levar..."
+        hint="Aparece na página pública. Quebras de linha são mantidas."
+        defaultValue={d.description}
+        error={fe.description}
+      />
+      <ImageInput currentUrl={imageUrl} error={fe.image} />
       <div>
         <SubmitButton>{submitLabel}</SubmitButton>
       </div>

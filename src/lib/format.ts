@@ -18,6 +18,12 @@ export function formatDateTime(iso: string) {
   }).format(new Date(iso));
 }
 
+export function formatTime(iso: string) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: TIMEZONE, hour: "2-digit", minute: "2-digit" }).format(
+    new Date(iso),
+  );
+}
+
 /** ISO (UTC) -> valor para <input type="datetime-local"> no fuso de São Paulo. */
 export function toLocalInput(iso: string | null | undefined) {
   if (!iso) return "";

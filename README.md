@@ -40,6 +40,15 @@ npm run dev               # http://localhost:3000
 
 No Supabase local a confirmação de e-mail está desligada: o cadastro já entra direto no painel.
 
+### Usuário de teste
+
+```bash
+npm run create-test-user -- teste@seudominio.com SenhaForte123 "Seu Nome"
+```
+
+Cria um organizador já confirmado usando a `SUPABASE_SECRET_KEY` do `.env.local`
+(funciona com Supabase local ou Cloud). Sem argumentos, cria `teste@bora.dev` / `bora12345`.
+
 ### Testes
 
 ```bash
