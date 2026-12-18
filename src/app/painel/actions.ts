@@ -14,6 +14,23 @@ import {
   type FormState,
 } from "@/lib/validation";
 
+/** Traduz erros comuns do Postgres/PostgREST em mensagens úteis. */
+function dbErrorMessage(error: { code?: string; message?: string } | null, fallback: string) {
+  switch (error?.code) {
+    case "42P01":
+    case "PGRST205":
+      return "As tabelas do banco não existem. Aplique as migrations: npx supabase db push.";
+    case "23503":
+      return "Seu perfil de organizador não foi encontrado. Aplique as migrations (npx supabase db push) e tente de novo.";
+    case "42501":
+      return "Sem permissão para esta ação. Saia e entre de novo.";
+    case "23514":
+      return "Algum campo está fora do formato permitido. Revise os dados.";
+    default:
+      return error?.message?.includes("JWT") ? "Sua sessão expirou. Saia e entre de novo." : fallback;
+  }
+}
+
 async function requireUser() {
   const user = await getUser();
   if (!user) redirect("/entrar");
@@ -57,12 +74,18 @@ export async function createEvent(_prev: FormState, formData: FormData): Promise
   const base = slugify(parsed.data.title) || "evento";
   const slug = `${base.length < 3 ? "evento" : base}-${randomSuffix()}`;
 
+  // Conta criada antes da migration pode não ter perfil; cria se faltar.
+  await supabase.from("profiles").upsert({ id: user.id }, { onConflict: "id", ignoreDuplicates: true });
+
   const { data, error } = await supabase
     .from("events")
     .insert({ ...parsed.data, organizer_id: user.id, slug })
     .select("id")
     .single();
-  if (error || !data) return { error: "Não foi possível criar o evento.", values: formValues(formData) };
+  if (error || !data) {
+    console.error("[createEvent]", error?.code, error?.message, error?.details);
+    return { error: dbErrorMessage(error, "Não foi possível criar o evento."), values: formValues(formData) };
+  }
 
   const image = formData.get("image");
   if (image instanceof File && image.size > 0) {
@@ -89,7 +112,10 @@ export async function updateEvent(eventId: string, _prev: FormState, formData: F
   }
 
   const { error } = await supabase.from("events").update(update).eq("id", eventId);
-  if (error) return { error: "Não foi possível salvar.", values: formValues(formData) };
+  if (error) {
+    console.error("[painel]", error.code, error.message);
+    return { error: dbErrorMessage(error, "Não foi possível salvar."), values: formValues(formData) };
+  }
 
   if (update.image_path && event.image_path) {
     await supabase.storage.from("event-images").remove([event.image_path]);
@@ -148,7 +174,10 @@ export async function saveTicketType(
       .update(parsed.data)
       .eq("id", ticketTypeId)
       .eq("event_id", eventId);
-    if (error) return { error: "Não foi possível salvar o ingresso.", values: formValues(formData) };
+    if (error) {
+    console.error("[painel]", error.code, error.message);
+    return { error: dbErrorMessage(error, "Não foi possível salvar o ingresso."), values: formValues(formData) };
+  }
   } else {
     const { count } = await supabase
       .from("ticket_types")
@@ -157,7 +186,10 @@ export async function saveTicketType(
     const { error } = await supabase
       .from("ticket_types")
       .insert({ ...parsed.data, event_id: eventId, sort_order: count ?? 0 });
-    if (error) return { error: "Não foi possível criar o ingresso.", values: formValues(formData) };
+    if (error) {
+    console.error("[painel]", error.code, error.message);
+    return { error: dbErrorMessage(error, "Não foi possível criar o ingresso."), values: formValues(formData) };
+  }
   }
 
   revalidatePath(`/painel/eventos/${eventId}`);
