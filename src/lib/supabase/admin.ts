@@ -11,5 +11,11 @@ export function createAdminClient() {
   if (!key) throw new Error("SUPABASE_SECRET_KEY não configurada");
   return createClient(SUPABASE_URL, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      // Sem cache nem memoização do Next: o mesmo SELECT feito antes e depois de uma
+      // escrita na mesma renderização precisa ver o dado novo.
+      fetch: (input, init) =>
+        fetch(input, { ...init, cache: "no-store", signal: init?.signal ?? new AbortController().signal }),
+    },
   });
 }

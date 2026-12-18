@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { randomSuffix, slugify } from "@/lib/slug";
+import { getAccountStatus } from "@/lib/mercadopago";
 import {
   IMAGE_MAX_BYTES,
   IMAGE_TYPES,
@@ -126,8 +127,20 @@ export async function updateEvent(eventId: string, _prev: FormState, formData: F
 }
 
 export async function setEventStatus(eventId: string, status: "draft" | "published") {
-  const { supabase, event } = await getOwnedEvent(eventId);
+  const { user, supabase, event } = await getOwnedEvent(eventId);
   if (!event) redirect("/painel");
+  if (status === "published") {
+    const { data: paid } = await supabase
+      .from("ticket_types")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("is_active", true)
+      .gt("price_cents", 0)
+      .limit(1);
+    if (paid?.length && !(await getAccountStatus(user.id))) {
+      redirect(`/painel/eventos/${eventId}?erro=sem-mp`);
+    }
+  }
   const { error } = await supabase.from("events").update({ status }).eq("id", eventId);
   const qs = error ? `?erro=${encodeURIComponent(error.message.includes("tipo de ingresso") ? "sem-ingresso" : "status")}` : "";
   revalidatePath(`/painel/eventos/${eventId}`);

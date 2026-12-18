@@ -14,7 +14,10 @@ export async function SiteHeader() {
           {user ? (
             <>
               <Link href="/painel" className="flex min-h-11 items-center px-2 font-medium text-zinc-700 hover:text-zinc-900">
-                Meus eventos
+                Eventos
+              </Link>
+              <Link href="/painel/conta" className="flex min-h-11 items-center px-2 font-medium text-zinc-700 hover:text-zinc-900">
+                Recebimentos
               </Link>
               <form action={signOut}>
                 <button className="min-h-11 px-2 text-zinc-500 hover:text-zinc-900">Sair</button>
