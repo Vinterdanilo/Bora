@@ -23,6 +23,7 @@ export const metadata = { title: "Editar evento" };
 const ERRORS: Record<string, string> = {
   "sem-ingresso": "Cadastre ao menos um tipo de ingresso ativo antes de publicar.",
   status: "Não foi possível mudar o status do evento.",
+  "sem-mp": "Para publicar com ingressos pagos, conecte sua conta do Mercado Pago em Recebimentos.",
 };
 
 export default async function EditEventPage({ params, searchParams }: PageProps<"/painel/eventos/[id]">) {
@@ -46,6 +47,17 @@ export default async function EditEventPage({ params, searchParams }: PageProps<
     .eq("event_id", id)
     .order("sort_order")
     .returns<TicketTypeRow[]>();
+
+  const { data: buyers } = await supabase
+    .from("event_buyers")
+    .select("order_id, buyer_name, buyer_email, status, subtotal_cents, tickets, payment_method, paid_at, created_at")
+    .eq("event_id", id)
+    .in("status", ["paid", "pending"])
+    .order("created_at", { ascending: false })
+    .returns<Buyer[]>();
+  const paidOrders = (buyers ?? []).filter((b) => b.status === "paid");
+  const ticketsPaid = paidOrders.reduce((n, b) => n + b.tickets, 0);
+  const gross = paidOrders.reduce((n, b) => n + b.subtotal_cents, 0);
 
   const feePercent = `${(platformFeeBps() / 100).toLocaleString("pt-BR")}%`;
   const published = event.status === "published";
@@ -90,7 +102,14 @@ export default async function EditEventPage({ params, searchParams }: PageProps<
 
       {typeof erro === "string" && ERRORS[erro] && (
         <div className="mb-4">
-          <Alert>{ERRORS[erro]}</Alert>
+          <Alert>
+            {ERRORS[erro]}{" "}
+            {erro === "sem-mp" && (
+              <Link href="/painel/conta" className="font-semibold underline">
+                Conectar agora
+              </Link>
+            )}
+          </Alert>
         </div>
       )}
       {criado === "1" && !published && (
@@ -190,6 +209,61 @@ export default async function EditEventPage({ params, searchParams }: PageProps<
         </details>
       </section>
 
+      {(buyers?.length ?? 0) > 0 && (
+        <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-6">
+          <h2 className="mb-4 text-lg font-semibold">Vendas</h2>
+          <dl className="mb-6 grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-lg bg-zinc-50 p-3">
+              <dt className="text-xs text-zinc-500">Ingressos</dt>
+              <dd className="text-xl font-bold tabular-nums">{ticketsPaid}</dd>
+            </div>
+            <div className="rounded-lg bg-zinc-50 p-3">
+              <dt className="text-xs text-zinc-500">Pedidos pagos</dt>
+              <dd className="text-xl font-bold tabular-nums">{paidOrders.length}</dd>
+            </div>
+            <div className="rounded-lg bg-zinc-50 p-3">
+              <dt className="text-xs text-zinc-500">Vendido</dt>
+              <dd className="text-xl font-bold tabular-nums">{formatBRL(gross)}</dd>
+            </div>
+          </dl>
+          <p className="mb-3 text-xs text-zinc-500">
+            &quot;Vendido&quot; é o valor dos ingressos, sem a taxa de serviço. As tarifas do Mercado Pago são descontadas
+            na sua conta de lá.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] text-left text-sm">
+              <thead className="border-b border-zinc-200 text-xs text-zinc-500">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Comprador</th>
+                  <th className="py-2 pr-3 font-medium">Qtd.</th>
+                  <th className="py-2 pr-3 font-medium">Valor</th>
+                  <th className="py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {buyers!.map((b) => (
+                  <tr key={b.order_id}>
+                    <td className="py-2 pr-3">
+                      <p className="font-medium">{b.buyer_name}</p>
+                      <p className="text-xs text-zinc-500">{b.buyer_email}</p>
+                    </td>
+                    <td className="py-2 pr-3 tabular-nums">{b.tickets}</td>
+                    <td className="py-2 pr-3 tabular-nums">{b.subtotal_cents ? formatBRL(b.subtotal_cents) : "Grátis"}</td>
+                    <td className="py-2">
+                      {b.status === "paid" ? (
+                        <Badge tone="green">{b.payment_method === "pix" ? "Pago · PIX" : b.subtotal_cents ? "Pago" : "Confirmado"}</Badge>
+                      ) : (
+                        <Badge tone="orange">Aguardando</Badge>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-6">
         <h2 className="mb-1 text-lg font-semibold">Dados do evento</h2>
         <p className="mb-4 text-sm text-zinc-500">{formatDateTime(event.starts_at)}</p>
@@ -237,3 +311,15 @@ function StepDot({ done }: { done: boolean }) {
     </span>
   );
 }
+
+type Buyer = {
+  order_id: string;
+  buyer_name: string;
+  buyer_email: string;
+  status: "paid" | "pending";
+  subtotal_cents: number;
+  tickets: number;
+  payment_method: string | null;
+  paid_at: string | null;
+  created_at: string;
+};
