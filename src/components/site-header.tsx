@@ -6,28 +6,28 @@ export async function SiteHeader() {
   const user = await getUser();
   return (
     <header className="border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-        <Link href="/" className="text-xl font-black tracking-tight text-orange-600">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-1.5">
+        <Link href="/" className="flex min-h-11 items-center text-xl font-black tracking-tight text-orange-600">
           bora
         </Link>
-        <nav className="flex items-center gap-4 text-sm">
+        <nav className="flex items-center gap-2 text-sm">
           {user ? (
             <>
-              <Link href="/painel" className="font-medium text-zinc-700 hover:text-zinc-900">
+              <Link href="/painel" className="flex min-h-11 items-center px-2 font-medium text-zinc-700 hover:text-zinc-900">
                 Meus eventos
               </Link>
               <form action={signOut}>
-                <button className="text-zinc-500 hover:text-zinc-900">Sair</button>
+                <button className="min-h-11 px-2 text-zinc-500 hover:text-zinc-900">Sair</button>
               </form>
             </>
           ) : (
             <>
-              <Link href="/entrar" className="text-zinc-700 hover:text-zinc-900">
+              <Link href="/entrar" className="flex min-h-11 items-center px-2 text-zinc-700 hover:text-zinc-900">
                 Entrar
               </Link>
               <Link
                 href="/cadastro"
-                className="rounded-lg bg-orange-600 px-3 py-1.5 font-semibold text-white hover:bg-orange-700"
+                className="flex min-h-10 items-center rounded-lg bg-orange-600 px-3 font-semibold text-white hover:bg-orange-700"
               >
                 Criar evento
               </Link>

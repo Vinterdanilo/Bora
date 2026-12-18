@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { formatBRL, formatDateTime } from "@/lib/format";
+import { formatBRL, formatDateTime, formatTime } from "@/lib/format";
 import { eventImageUrl, type EventRow, type TicketTypeRow } from "@/lib/events";
 import { feeForPrice } from "@/lib/fees";
 
@@ -56,15 +56,16 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
       )}
       <div className="grid gap-8 md:grid-cols-[1fr_320px]">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-orange-700">
-            {formatDateTime(event.starts_at)}
+          <p className="text-sm font-semibold text-orange-700">
+            <time dateTime={event.starts_at}>{formatDateTime(event.starts_at)}</time>
+            {event.ends_at && <span className="font-normal text-zinc-500"> até {formatTime(event.ends_at)}</span>}
           </p>
           <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{event.title}</h1>
           <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-zinc-700 hover:underline">
             <span className="font-medium">{event.venue_name}</span>
             <br />
             <span className="text-sm text-zinc-500">
-              {event.venue_address} · {event.city}
+              {event.venue_address} · {event.city} · ver no mapa
             </span>
           </a>
           {event.description && (
@@ -79,7 +80,7 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
               const soldOut = t.sold >= t.quantity;
               const fee = feeForPrice(t.price_cents);
               return (
-                <li key={t.id} className="rounded-lg border border-zinc-200 p-3">
+                <li key={t.id} className={`rounded-lg border border-zinc-200 p-3 ${soldOut ? "opacity-60" : ""}`}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-medium">{t.name}</p>
@@ -95,6 +96,7 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
               );
             })}
           </ul>
+          {ticketTypes.length === 0 && <p className="text-sm text-zinc-600">Nenhum ingresso disponível no momento.</p>}
           {/* Checkout entra na etapa 2 (Mercado Pago). */}
           <button
             disabled
@@ -102,6 +104,7 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
           >
             Vendas abrem em breve
           </button>
+          <p className="mt-3 text-center text-xs text-zinc-500">Pagamento com PIX ou cartão. Ingresso enviado por e-mail.</p>
         </aside>
       </div>
     </article>

@@ -11,7 +11,8 @@
     "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "test:rls": "node --env-file=.env.local supabase/tests/rls.e2e.mjs"
+    "test:rls": "node --env-file=.env.local supabase/tests/rls.e2e.mjs",
+    "create-test-user": "node --env-file=.env.local scripts/create-test-user.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
